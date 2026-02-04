@@ -16,6 +16,75 @@
     </div>
 </section>
 
+<section class="destination-showcase">
+    <div class="container">
+        <div class="section-header">
+            <h2>Vẻ Đẹp Việt Nam</h2>
+            <p>Những địa danh tuyệt mỹ không thể bỏ qua</p>
+        </div>
+        <div class="destination-grid">
+            <div class="destination-card">
+                <img src="/assets/images/halong.jpg" alt="Vịnh Hạ Long">
+                <div class="destination-overlay">
+                    <h3>Vịnh Hạ Long</h3>
+                    <p>Di sản thiên nhiên thế giới với hàng ngàn đảo đá vôi kỳ vĩ trên làn nước xanh lục bảo.</p>
+                </div>
+            </div>
+            <div class="destination-card">
+                <img src="/assets/images/hoian.jpg" alt="Phố Cổ Hội An">
+                <div class="destination-overlay">
+                    <h3>Phố Cổ Hội An</h3>
+                    <p>Vẻ đẹp hoài cổ với những con phố đèn lồng rực rỡ và kiến trúc đa văn hóa độc đáo.</p>
+                </div>
+            </div>
+            <div class="destination-card">
+                <img src="/assets/images/danang.jpg" alt="Đà Nẵng">
+                <div class="destination-overlay">
+                    <h3>Cầu Vàng Đà Nẵng</h3>
+                    <p>Kiến trúc ấn tượng vươn ra từ sườn núi, mang lại góc nhìn toàn cảnh tuyệt đẹp của Bà Nà Hills.</p>
+                </div>
+            </div>
+            <div class="destination-card">
+                <img src="/assets/images/sapa.jpg" alt="Sapa">
+                <div class="destination-overlay">
+                    <h3>Ruộng Bậc Thang Sapa</h3>
+                    <p>Những dải lụa xanh mướt uốn lượn giữa núi rừng Tây Bắc hùng vĩ và thơ mộng.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="info-section">
+    <div class="container">
+        <div class="info-grid">
+            <div class="info-text">
+                <h2>Chào Mừng Đến Với Vietnam Travel</h2>
+                <p>Chúng tôi là cộng đồng chia sẻ kinh nghiệm du lịch Việt Nam lớn nhất. Nơi bạn có thể tìm thấy những bí kíp du lịch hữu ích và chia sẻ những khoảnh khắc đáng nhớ của mình.</p>
+                <div class="info-features">
+                    <div class="feature-item">
+                        <div class="feature-icon"><i class="fas fa-map-marked-alt"></i></div>
+                        <div class="feature-content">
+                            <h4>Hướng Dẫn Chi Tiết</h4>
+                            <p>Cung cấp lộ trình và điểm đến hấp dẫn trên khắp 63 tỉnh thành.</p>
+                        </div>
+                    </div>
+                    <div class="feature-item">
+                        <div class="feature-icon"><i class="fas fa-users"></i></div>
+                        <div class="feature-content">
+                            <h4>Cộng Đồng Sôi Nổi</h4>
+                            <p>Giao lưu và học hỏi kinh nghiệm từ những "phượt thủ" dày dặn kinh nghiệm.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="info-image">
+                <img src="/assets/images/halong.jpg" alt="Vietnam Travel" style="border-radius: var(--radius); box-shadow: var(--shadow-lg);">
+            </div>
+        </div>
+    </div>
+</section>
+
 <section class="categories-section">
     <div class="container">
         <div class="section-header">
