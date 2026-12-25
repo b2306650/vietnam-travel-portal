@@ -4,263 +4,223 @@ require_once __DIR__ . '/../models/Post.php';
 require_once __DIR__ . '/../models/Category.php';
 require_once __DIR__ . '/../models/Comment.php';
 require_once __DIR__ . '/../models/Like.php';
+require_once __DIR__ . '/../models/PostImage.php';
+require_once __DIR__ . '/../helpers/UploadTrait.php';
 
 class PostController extends Controller {
+    use UploadTrait;
+
     private $postModel;
     private $categoryModel;
     private $commentModel;
     private $likeModel;
+    private $postImageModel;
     
     public function __construct() {
         $this->postModel = new Post();
         $this->categoryModel = new Category();
         $this->commentModel = new Comment();
         $this->likeModel = new Like();
+        $this->postImageModel = new PostImage();
     }
     
+    /* --- 1. DANH SÁCH BÀI VIẾT (6 BÀI/TRANG + SẮP XẾP) --- */
     public function index() {
         $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
-        $limit = 12;
+        $sort = $_GET['sort'] ?? 'newest';
+        $limit = 6;
         $offset = ($page - 1) * $limit;
         
-        $posts = $this->postModel->getAllWithDetails($limit, $offset);
-        $totalPosts = $this->postModel->count();
+        $posts = $this->postModel->getAllWithDetails($limit, $offset, $sort);
+        $totalPosts = $this->postModel->countApproved();
         $totalPages = ceil($totalPosts / $limit);
-        
+
         $this->view('posts/index', [
             'posts' => $posts,
+            'categories' => $this->categoryModel->getAll(),
             'currentPage' => $page,
             'totalPages' => $totalPages,
-            'user' => $this->getCurrentUser(),
-            'pageTitle' => 'Tất Cả Bài Viết'
+            'currentSort' => $sort,
+            'pageTitle' => 'Hành trình khám phá'
         ]);
     }
     
+    /* --- 2. CHI TIẾT BÀI VIẾT --- */
     public function show($slug) {
         $post = $this->postModel->findBySlug($slug);
-        
-        if (!$post) {
-            $this->redirect('/posts');
-            return;
-        }
+        if (!$post) $this->redirect('/posts');
         
         $this->postModel->incrementViews($post['id']);
-        $comments = $this->commentModel->getByPost($post['id']);
-        
-        $userLiked = false;
-        if ($this->isLoggedIn()) {
-            $userLiked = $this->likeModel->hasUserLiked($post['id'], $_SESSION['user_id']);
-        }
         
         $this->view('posts/show', [
             'post' => $post,
-            'comments' => $comments,
-            'userLiked' => $userLiked,
-            'user' => $this->getCurrentUser(),
+            'comments' => $this->commentModel->getByPost($post['id']),
+            'galleryImages' => $this->postImageModel->getByPost($post['id']),
+            'userLiked' => $this->isLoggedIn() ? $this->likeModel->hasUserLiked($post['id'], $_SESSION['user_id']) : false,
             'pageTitle' => $post['title']
         ]);
     }
     
+    /* --- 3. TẠO BÀI VIẾT MỚI (TRANG ĐỘC LẬP) --- */
     public function create() {
         $this->requireLogin();
-        $categories = $this->categoryModel->findAll('name', 'ASC');
+        $categories = $this->categoryModel->getAll();
         
-        $this->view('posts/create', [
-            'categories' => $categories,
-            'user' => $this->getCurrentUser(),
-            'pageTitle' => 'Tạo Bài Viết Mới'
-        ]);
+        // Gọi trực tiếp file view vì đây là trang độc lập (đã có html, head riêng)
+        require_once __DIR__ . '/../views/posts/create.php';
     }
     
-    public function store() {
-        $this->requireLogin();
+   public function store() {
+    $this->requireLogin();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        // Lấy ID người dùng đang đăng nhập
+        $userId = $_SESSION['user_id']; 
         
-        if (!$this->validateCsrfForForm()) {
-            $this->redirect('/posts/create');
-            return;
+        $allImages = $this->handleMultipleUpload($_FILES['images'], 'posts');
+        if (empty($allImages)) $this->redirect('/posts/create?error=no_image');
+
+        $coverIndex = (int)($_POST['cover_index'] ?? 0);
+        $mainThumbnail = $allImages[$coverIndex] ?? $allImages[0];
+
+        // LƯU BÀI VIẾT
+        $postId = $this->postModel->create(
+            $userId, 
+            (int)$_POST['category_id'], 
+            $this->sanitize($_POST['title']), 
+            $_POST['content'], 
+            $mainThumbnail, 
+            $this->sanitize($_POST['location']), 
+            $_POST['tags'] ?? ''
+        );
+
+        // Lưu ảnh phụ
+        foreach ($allImages as $idx => $path) {
+            $this->postImageModel->create($postId, $path, null, $idx);
         }
-        
-        $title = $this->sanitize($_POST['title'] ?? '');
-        $content = $_POST['content'] ?? '';
-        $categoryId = (int)($_POST['category_id'] ?? 0);
-        $location = $this->sanitize($_POST['location'] ?? '');
-        
-        if (empty($title) || empty($content)) {
-            $categories = $this->categoryModel->findAll('name', 'ASC');
-            $this->view('posts/create', [
-                'error' => 'Vui lòng điền đầy đủ tiêu đề và nội dung',
-                'categories' => $categories,
-                'user' => $this->getCurrentUser(),
-                'pageTitle' => 'Tạo Bài Viết Mới'
-            ]);
-            return;
-        }
-        
-        $imagePath = null;
-        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
-            $imagePath = $this->uploadImage($_FILES['image']);
-        }
-        
-        try {
-            $postId = $this->postModel->create(
-                $_SESSION['user_id'],
-                $categoryId ?: null,
-                $title,
-                $content,
-                $imagePath,
-                $location ?: null
-            );
-            
-            $post = $this->postModel->findById($postId);
-            $this->redirect('/post/' . $post['slug']);
-        } catch (Exception $e) {
-            $categories = $this->categoryModel->findAll('name', 'ASC');
-            $this->view('posts/create', [
-                'error' => 'Có lỗi xảy ra, vui lòng thử lại',
-                'categories' => $categories,
-                'user' => $this->getCurrentUser(),
-                'pageTitle' => 'Tạo Bài Viết Mới'
-            ]);
-        }
+
+        $this->redirect('/profile?success=posted');
     }
+}
     
+    /* --- 4. CHỈNH SỬA (CHẶN NẾU ĐÃ DUYỆT) --- */
     public function edit($slug) {
         $this->requireLogin();
-        
         $post = $this->postModel->findBySlug($slug);
         
-        if (!$post || $post['user_id'] != $_SESSION['user_id']) {
-            $this->redirect('/posts');
+        // KIỂM TRA QUYỀN: Không cho sửa nếu đã duyệt (Approved)
+        if (!$post || $post['user_id'] != $_SESSION['user_id'] || $post['status'] === 'approved') {
+            $this->redirect('/profile?error=locked');
             return;
         }
-        
-        $categories = $this->categoryModel->findAll('name', 'ASC');
         
         $this->view('posts/edit', [
             'post' => $post,
-            'categories' => $categories,
-            'user' => $this->getCurrentUser(),
-            'pageTitle' => 'Chỉnh Sửa Bài Viết'
+            'categories' => $this->categoryModel->getAll(),
+            'pageTitle' => 'Chỉnh sửa bài viết'
         ]);
     }
     
     public function update($slug) {
         $this->requireLogin();
-        
-        if (!$this->validateCsrfForForm()) {
-            $this->redirect('/post/' . $slug . '/edit');
-            return;
-        }
-        
         $post = $this->postModel->findBySlug($slug);
         
-        if (!$post || $post['user_id'] != $_SESSION['user_id']) {
-            $this->redirect('/posts');
+        // Chặn cập nhật nếu đã duyệt
+        if (!$post || $post['user_id'] != $_SESSION['user_id'] || $post['status'] === 'approved') {
+            $this->redirect('/profile?error=locked');
             return;
         }
         
-        $title = $this->sanitize($_POST['title'] ?? '');
-        $content = $_POST['content'] ?? '';
-        $categoryId = (int)($_POST['category_id'] ?? 0);
-        $location = $this->sanitize($_POST['location'] ?? '');
+        $imagePath = isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK 
+                     ? $this->handleUpload($_FILES['image'], 'posts') 
+                     : $post['image'];
         
-        $imagePath = null;
-        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
-            $imagePath = $this->uploadImage($_FILES['image']);
-        }
-        
-        $this->postModel->update($post['id'], $title, $content, $categoryId ?: null, $imagePath, $location ?: null);
-        $this->redirect('/post/' . $slug);
+        $this->postModel->update(
+            $post['id'], $this->sanitize($_POST['title']), $_POST['content'], 
+            (int)$_POST['category_id'], $imagePath, $this->sanitize($_POST['location'])
+        );
+        $this->redirect('/profile?success=updated');
     }
     
+    /* --- 5. XÓA BÀI VIẾT --- */
     public function delete($slug) {
         $this->requireLogin();
-        
-        if (!$this->validateCsrfForForm()) {
-            $this->redirect('/post/' . $slug);
-            return;
-        }
-        
         $post = $this->postModel->findBySlug($slug);
         
         if ($post && $post['user_id'] == $_SESSION['user_id']) {
             $this->postModel->delete($post['id']);
+            $this->postImageModel->deleteByPost($post['id']);
+            $this->redirect('/profile?success=deleted');
+        } else {
+            $this->redirect('/profile?error=unauthorized');
         }
-        
-        $this->redirect('/posts');
     }
     
+    /* --- 6. LỌC THEO DANH MỤC --- */
     public function byCategory($categorySlug) {
         $category = $this->categoryModel->findBySlug($categorySlug);
-        
-        if (!$category) {
-            $this->redirect('/posts');
-            return;
-        }
-        
+        if (!$category) $this->redirect('/posts');
+
         $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
-        $limit = 12;
+        $sort = $_GET['sort'] ?? 'newest';
+        $limit = 6;
         $offset = ($page - 1) * $limit;
-        
-        $posts = $this->postModel->getByCategory($categorySlug, $limit, $offset);
-        
-        $this->view('posts/category', [
+
+        $posts = $this->postModel->getByCategory($categorySlug, $limit, $offset, $sort);
+        $totalPosts = $this->postModel->countApproved($category['id']);
+
+        $this->view('posts/index', [
             'posts' => $posts,
             'category' => $category,
+            'categories' => $this->categoryModel->getAll(),
             'currentPage' => $page,
-            'user' => $this->getCurrentUser(),
+            'totalPages' => ceil($totalPosts / $limit),
+            'currentSort' => $sort,
             'pageTitle' => $category['name']
         ]);
     }
     
+    /* --- 7. TÌM KIẾM --- */
     public function search() {
         $keyword = $this->sanitize($_GET['q'] ?? '');
-        $posts = [];
-        
-        if (!empty($keyword)) {
-            $posts = $this->postModel->search($keyword, 20);
-        }
+        $posts = $keyword ? $this->postModel->search($keyword, 20) : [];
         
         $this->view('posts/search', [
             'posts' => $posts,
             'keyword' => $keyword,
-            'user' => $this->getCurrentUser(),
-            'pageTitle' => 'Tìm kiếm: ' . $keyword
+            'pageTitle' => 'Kết quả cho: ' . $keyword
         ]);
     }
-    
+
     public function myPosts() {
         $this->requireLogin();
-        
-        $posts = $this->postModel->getByUser($_SESSION['user_id']);
-        
         $this->view('posts/my-posts', [
-            'posts' => $posts,
-            'user' => $this->getCurrentUser(),
-            'pageTitle' => 'Bài Viết Của Tôi'
+            'posts' => $this->postModel->getByUser($_SESSION['user_id']),
+            'pageTitle' => 'Bài viết của tôi'
         ]);
     }
-    
-    private function uploadImage($file) {
-        $uploadDir = __DIR__ . '/../public/uploads/';
+
+    /* --- API: XÓA BÀI VIẾT (JSON) --- */
+    public function deleteApi() {
+        $this->requireLogin();
+        $this->validateCsrf();
         
-        if (!file_exists($uploadDir)) {
-            mkdir($uploadDir, 0777, true);
+        $slug = $_POST['slug'] ?? '';
+        $post = $this->postModel->findBySlug($slug);
+        
+        if (!$post) {
+            $this->json(['success' => false, 'error' => 'Bài viết không tồn tại'], 404);
         }
         
-        $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-        $filename = uniqid() . '.' . $extension;
-        $uploadPath = $uploadDir . $filename;
-        
-        $allowedTypes = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
-        if (!in_array(strtolower($extension), $allowedTypes)) {
-            return null;
+        if ($post['user_id'] != $_SESSION['user_id']) {
+            $this->json(['success' => false, 'error' => 'Bạn không có quyền xóa bài viết này'], 403);
         }
         
-        if (move_uploaded_file($file['tmp_name'], $uploadPath)) {
-            return '/uploads/' . $filename;
+        try {
+            $this->postModel->delete($post['id']);
+            $this->postImageModel->deleteByPost($post['id']);
+            $this->json(['success' => true, 'message' => 'Bài viết đã được xóa']);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'error' => $e->getMessage()], 500);
         }
-        
-        return null;
     }
 }

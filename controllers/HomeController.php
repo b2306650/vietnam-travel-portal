@@ -13,23 +13,37 @@ class HomeController extends Controller {
     }
     
     public function index() {
-        $posts = $this->postModel->getAllWithDetails(12);
+        // 1. Lấy danh sách bài viết mới nhất (Dùng cho phần khám phá nếu còn hiển thị)
+        $posts = $this->postModel->getAllWithDetails(6); 
+
+        // 2. Lấy danh mục kèm số bài viết để hiện ở phần "Khám phá theo vùng miền"
         $categories = $this->categoryModel->getAllWithPostCount();
+
+        // 3. Lấy Top bài viết nhiều lượt xem/thích nhất cho thanh sidebar "Yêu thích nhất"
         $popularPosts = $this->postModel->getPopular(5);
-        
+
+        // 4. Lấy các bài viết được đánh dấu Featured hoặc bài của Admin cho phần "Vẻ đẹp Việt Nam"
+        $featuredPosts = $this->postModel->getFeaturedPosts(6);
+
+        // Truyền dữ liệu sang View 'home'
         $this->view('home', [
-            'posts' => $posts,
-            'categories' => $categories,
-            'popularPosts' => $popularPosts,
-            'user' => $this->getCurrentUser(),
-            'pageTitle' => 'Khám Phá Du Lịch Việt Nam'
+            'posts'         => $posts,
+            'categories'    => $categories,
+            'popularPosts'  => $popularPosts,
+            'featuredPosts' => $featuredPosts,
+            'user'          => $this->getCurrentUser(),
+            'pageTitle'     => 'Vietnam Travel - Hành trình khám phá chữ S'
         ]);
     }
-    
+
     public function about() {
+        // Trang giới thiệu đã nâng cấp giao diện 'about'
         $this->view('about', [
-            'user' => $this->getCurrentUser(),
-            'pageTitle' => 'Về Chúng Tôi'
+            'user'      => $this->getCurrentUser(),
+            'pageTitle' => 'Về Chúng Tôi - Câu chuyện Vietnam Travel'
         ]);
     }
+    public function communityGuidelines() {
+    $this->view('community-guidelines', ['pageTitle' => 'Quy định cộng đồng']);
+}
 }

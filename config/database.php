@@ -4,25 +4,21 @@ class Database {
     private $connection;
     
     private function __construct() {
-        $databaseUrl = getenv('DATABASE_URL');
-        
-        if ($databaseUrl) {
-            $dbParams = parse_url($databaseUrl);
-            $host = $dbParams['host'];
-            $port = $dbParams['port'] ?? 5432;
-            $user = $dbParams['user'];
-            $pass = $dbParams['pass'];
-            $dbname = ltrim($dbParams['path'], '/');
-        } else {
-            $host = getenv('PGHOST') ?: 'localhost';
-            $port = getenv('PGPORT') ?: 5432;
-            $user = getenv('PGUSER') ?: 'postgres';
-            $pass = getenv('PGPASSWORD') ?: '';
-            $dbname = getenv('PGDATABASE') ?: 'vietnam_travel';
+        // Load .env file
+        $envFile = __DIR__ . '/../.env';
+        if (file_exists($envFile)) {
+            $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            foreach ($lines as $line) {
+                if (strpos($line, '=') !== false && strpos($line, '#') !== 0) {
+                    list($key, $value) = explode('=', $line, 2);
+                    $_ENV[trim($key)] = trim($value);
+                }
+            }
         }
-        
+        $dsn = isset($_ENV['DB_DSN']) ? $_ENV['DB_DSN'] : 'pgsql:host=localhost;port=5432;dbname=vietnam_travel';
+        $user = isset($_ENV['DB_USER']) ? $_ENV['DB_USER'] : 'postgres';
+        $pass = isset($_ENV['DB_PASS']) ? $_ENV['DB_PASS'] : '';
         try {
-            $dsn = "pgsql:host=$host;port=$port;dbname=$dbname";
             $this->connection = new PDO($dsn, $user, $pass, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
@@ -43,3 +39,7 @@ class Database {
         return $this->connection;
     }
 }
+// Get global PDO instance
+$db = Database::getInstance()->getConnection();
+$pdo = $db; // Alias for convenience
+?>

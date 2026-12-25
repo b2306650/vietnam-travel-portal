@@ -11,38 +11,26 @@ class LikeController extends Controller {
         $this->likeModel = new Like();
         $this->postModel = new Post();
     }
-    
-    public function toggle() {
-        if (!$this->isLoggedIn()) {
-            $this->json(['error' => 'Vui lòng đăng nhập'], 401);
-            return;
-        }
-        $this->validateCsrf();
-        
-        $postId = (int)($_POST['post_id'] ?? 0);
-        
-        if (!$postId) {
-            $this->json(['error' => 'ID bài viết không hợp lệ'], 400);
-            return;
-        }
-        
-        $post = $this->postModel->findById($postId);
-        if (!$post) {
-            $this->json(['error' => 'Bài viết không tồn tại'], 404);
-            return;
-        }
-        
-        try {
-            $result = $this->likeModel->toggle($postId, $_SESSION['user_id']);
-            $likeCount = $this->likeModel->countByPost($postId);
-            
-            $this->json([
-                'success' => true,
-                'action' => $result['action'],
-                'likeCount' => $likeCount
-            ]);
-        } catch (Exception $e) {
-            $this->json(['error' => 'Có lỗi xảy ra'], 500);
-        }
+  
+  public function toggle() {
+    if (!$this->isLoggedIn()) {
+        $this->json(['success' => false, 'error' => 'Login required'], 401);
     }
+
+    $postId = (int)($_POST['post_id'] ?? 0);
+    $userId = $_SESSION['user_id'];
+
+    try {
+        $result = $this->likeModel->toggle($postId, $userId);
+        $count = $this->likeModel->countByPost($postId);
+
+        $this->json([
+            'success' => true,
+            'action' => $result['action'],
+            'likeCount' => $count
+        ]);
+    } catch (Exception $e) {
+        $this->json(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+}
 }

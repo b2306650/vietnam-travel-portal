@@ -1,76 +1,98 @@
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
 
-<section class="page-header">
+<!-- 1. SEARCH HERO: Khối tiêu đề và thanh tìm kiếm tập trung -->
+<section class="search-hero-enhanced">
     <div class="container">
-        <h1>Kết Quả Tìm Kiếm</h1>
-        <?php if ($keyword): ?>
-            <p>Tìm kiếm cho: <strong>"<?= htmlspecialchars($keyword) ?>"</strong></p>
-        <?php endif; ?>
+        <div class="search-header-box">
+            <span class="search-sub-tag">Hành trình tìm kiếm</span>
+            <h1><?= !empty($keyword) ? 'Kết quả cho: "' . htmlspecialchars($keyword) . '"' : 'Tìm kiếm bài viết' ?></h1>
+            
+            <form action="/search" method="GET" class="search-form-premium">
+                <div class="search-input-wrapper">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="q" value="<?= htmlspecialchars($keyword ?? '') ?>" placeholder="Bạn muốn tìm địa điểm nào?">
+                    <button type="submit" class="btn-search-main">Tìm ngay</button>
+                </div>
+            </form>
+        </div>
     </div>
 </section>
 
-<section class="posts-section">
+<!-- 2. TRẠNG THÁI HIỂN THỊ -->
+<main class="search-main-content">
     <div class="container">
-        <div class="search-box">
-            <form action="/search" method="GET" class="search-form-large">
-                <input type="text" name="q" value="<?= htmlspecialchars($keyword) ?>" placeholder="Nhập từ khóa tìm kiếm...">
-                <button type="submit"><i class="fas fa-search"></i> Tìm Kiếm</button>
-            </form>
-        </div>
         
         <?php if (empty($keyword)): ?>
-            <div class="empty-state">
-                <i class="fas fa-search"></i>
-                <h3>Nhập từ khóa để tìm kiếm</h3>
-                <p>Tìm kiếm bài viết theo tên địa điểm, tiêu đề hoặc nội dung</p>
+            <!-- Trường hợp chưa nhập từ khóa -->
+            <div class="search-status-card">
+                <div class="status-icon"><i class="fas fa-keyboard"></i></div>
+                <h3>Bắt đầu khám phá</h3>
+                <p>Nhập tên địa điểm, vùng miền hoặc tiêu đề bài viết để tìm kiếm hành trình.</p>
             </div>
+
         <?php elseif (empty($posts)): ?>
-            <div class="empty-state">
-                <i class="fas fa-search"></i>
-                <h3>Không tìm thấy kết quả</h3>
-                <p>Thử tìm kiếm với từ khóa khác</p>
+            <!-- Trường hợp không tìm thấy bài viết -->
+            <div class="search-status-card">
+                <div class="status-icon"><i class="fas fa-map-signs"></i></div>
+                <h3>Rất tiếc, không tìm thấy kết quả</h3>
+                <p>Chúng tôi không tìm thấy bài viết nào phù hợp với từ khóa "<strong><?= htmlspecialchars($keyword) ?></strong>".</p>
+                <div class="search-suggestions">
+                    <span>Gợi ý dành cho bạn:</span>
+                    <div class="suggest-tags">
+                        <a href="/search?q=Hà Nội">#Hà Nội</a>
+                        <a href="/search?q=Vịnh Hạ Long">#Hạ Long</a>
+                        <a href="/search?q=Ẩm thực">#Ẩm thực</a>
+                    </div>
+                </div>
             </div>
+
         <?php else: ?>
-            <p class="results-count">Tìm thấy <?= count($posts) ?> bài viết</p>
-            
-            <div class="posts-grid">
+            <!-- Trường hợp có dữ liệu: Hiển thị kết quả -->
+            <div class="results-meta">
+                <p><i class="fas fa-check-circle"></i> Tìm thấy <strong><?= count($posts) ?></strong> bài viết phù hợp</p>
+                <hr>
+            </div>
+
+            <div class="posts-grid-standard">
                 <?php foreach ($posts as $post): ?>
-                    <article class="post-card">
-                        <a href="/post/<?= htmlspecialchars($post['slug']) ?>" class="post-image">
-                            <?php if ($post['image']): ?>
-                                <img src="<?= htmlspecialchars($post['image']) ?>" alt="<?= htmlspecialchars($post['title']) ?>">
-                            <?php else: ?>
-                                <div class="placeholder-image">
-                                    <i class="fas fa-image"></i>
-                                </div>
-                            <?php endif; ?>
-                            <?php if ($post['category_name']): ?>
-                                <span class="category-badge"><?= htmlspecialchars($post['category_name']) ?></span>
-                            <?php endif; ?>
-                        </a>
+                    <article class="post-card-v2">
+                        <div class="card-img-box">
+                            <a href="/post/<?= htmlspecialchars($post['slug']) ?>">
+                                <?php if ($post['image']): ?>
+                                    <img src="<?= htmlspecialchars($post['image']) ?>" alt="<?= htmlspecialchars($post['title']) ?>">
+                                <?php else: ?>
+                                    <div class="card-placeholder"><i class="fas fa-mountain"></i></div>
+                                <?php endif; ?>
+                            </a>
+                            <span class="card-cat-tag"><?= htmlspecialchars($post['category_name'] ?? 'Du lịch') ?></span>
+                        </div>
                         
-                        <div class="post-content">
-                            <div class="post-meta">
-                                <img src="<?= htmlspecialchars($post['avatar'] ?? '/assets/images/default-avatar.png') ?>" alt="" class="avatar-tiny">
+                        <div class="card-content-v2">
+                            <div class="author-meta-v2">
+                                <img src="<?= htmlspecialchars($post['avatar'] ?? '/assets/images/default-avatar.png') ?>" alt="">
                                 <span><?= htmlspecialchars($post['username'] ?? 'Ẩn danh') ?></span>
                             </div>
                             
-                            <h3><a href="/post/<?= htmlspecialchars($post['slug']) ?>"><?= htmlspecialchars($post['title']) ?></a></h3>
+                            <h3 class="card-title-v2">
+                                <a href="/post/<?= htmlspecialchars($post['slug']) ?>"><?= htmlspecialchars($post['title']) ?></a>
+                            </h3>
                             
-                            <?php if ($post['location']): ?>
-                                <p class="post-location"><i class="fas fa-map-marker-alt"></i> <?= htmlspecialchars($post['location']) ?></p>
-                            <?php endif; ?>
+                            <div class="card-location-v2">
+                                <i class="fas fa-map-marker-alt"></i> <?= htmlspecialchars($post['location'] ?? 'Việt Nam') ?>
+                            </div>
                             
-                            <div class="post-stats">
-                                <span><i class="fas fa-heart"></i> <?= $post['like_count'] ?? 0 ?></span>
-                                <span><i class="fas fa-comment"></i> <?= $post['comment_count'] ?? 0 ?></span>
+                            <div class="card-footer-v2">
+                                <span><i class="far fa-heart"></i> <?= $post['like_count'] ?? 0 ?></span>
+                                <span><i class="far fa-comment"></i> <?= $post['comment_count'] ?? 0 ?></span>
+                                <span><i class="far fa-eye"></i> <?= $post['views'] ?? 0 ?></span>
                             </div>
                         </div>
                     </article>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
+        
     </div>
-</section>
+</main>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

@@ -33,4 +33,8 @@ class Model {
         $stmt = $this->db->query("SELECT COUNT(*) as count FROM {$this->table}");
         return $stmt->fetch()['count'];
     }
+    // Trong file models/Model.php
+public function queryRaw($sql) {
+    return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
 }
